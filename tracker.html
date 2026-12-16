@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Log subsidised clinic visits, wellness minutes and avoided A&E trips, and see a live breakdown by category." />
+  <meta name="theme-color" content="#B91C1C" />
+  <title>Care Log — CareConnect SG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23991B1B'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23FACC15' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = localStorage.getItem('cc_theme');
+        if (saved === 'dark' || saved === 'light') theme = saved;
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <style>
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { display: block; font-size: 0.82rem; color: var(--muted); }
+    .stat strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      line-height: 1.2;
+      color: var(--brand);
+    }
+
+    .tracker-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; align-items: start; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+      padding: 16px;
+      margin-bottom: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm);
+    }
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .chart-note { font-size: 0.84rem; color: var(--muted); margin-bottom: 16px; }
+
+    .entries-list { display: grid; gap: 10px; margin-top: 16px; }
+    .entry-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px 12px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .entry-title { font-weight: 600; overflow-wrap: anywhere; }
+    .entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.84rem; color: var(--muted); }
+    .entry-side { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .entry-amount { font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 150;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: calc(100% - 32px);
+      padding: 10px 10px 10px 18px;
+      border-radius: var(--radius-pill);
+      background: var(--text);
+      color: var(--bg);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.9rem;
+    }
+    .toast .btn { background: var(--bg); color: var(--text); border-color: var(--bg); }
+
+    @media (max-width: 860px) {
+      .tracker-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: 1fr; gap: 10px; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <aside class="helpline-bar" aria-label="Singapore emergency helplines">
+    <strong class="helpline-label">Need urgent help?</strong>
+    <a href="tel:995">Emergency ambulance · 995</a>
+    <a href="tel:1767">SOS 24h crisis line · 1767</a>
+    <a href="tel:63892222">IMH mental health · 6389 2222</a>
+  </aside>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a href="index.html" class="brand">
+        <i data-lucide="heart-pulse" width="26" height="26" aria-hidden="true"></i>
+        <span>CareConnect SG</span>
+      </a>
+      <nav id="siteNav" class="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="finder.html">Care Finder</a>
+        <a href="assistant.html">Triage Guide</a>
+        <a href="tracker.html" aria-current="page">Care Log</a>
+        <a href="resources.html">Subsidy &amp; Guides</a>
+      </nav>
+      <div class="nav-right">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+          <span class="theme-icon theme-icon-moon" aria-hidden="true"><i data-lucide="moon" width="16" height="16"></i></span>
+          <span class="theme-icon theme-icon-sun" aria-hidden="true"><i data-lucide="sun" width="16" height="16"></i></span>
+          <span class="theme-label">Dark</span>
+        </button>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+          <span class="icon-open" aria-hidden="true"><i data-lucide="menu" width="20" height="20"></i></span>
+          <span class="icon-close" aria-hidden="true"><i data-lucide="x" width="20" height="20"></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <div class="page-head">
+      <h1>Care &amp; subsidy log</h1>
+      <p>Log check-ups, wellness minutes and money saved through subsidised care. Everything stays in this browser.</p>
+    </div>
+
+    <section class="stats" aria-label="Totals">
+      <div class="card stat">
+        <span class="icon-badge" aria-hidden="true"><i data-lucide="wallet" width="20" height="20"></i></span>
+        <div><span class="stat-label">Total logged (S$)</span><strong id="statMoney">S$0</strong></div>
+      </div>
+      <div class="card stat">
+        <span class="icon-badge" aria-hidden="true"><i data-lucide="timer" width="20" height="20"></i></span>
+        <div><span class="stat-label">Wellness minutes</span><strong id="statMins">0</strong></div>
+      </div>
+      <div class="card stat">
+        <span class="icon-badge" aria-hidden="true"><i data-lucide="list-checks" width="20" height="20"></i></span>
+        <div><span class="stat-label">Entries</span><strong id="statCount">0</strong></div>
+      </div>
+    </section>
+
+    <div class="tracker-grid">
+      <section class="card" aria-labelledby="addTitle">
+        <h2 class="card-title" id="addTitle">
+          <span class="icon-badge" aria-hidden="true"><i data-lucide="plus" width="20" height="20"></i></span>
+          Add an entry
+        </h2>
+        <form id="entryForm" novalidate>
+          <div class="field">
+            <label for="noteInput">What was it?</label>
+            <input type="text" id="noteInput" class="input" maxlength="120" aria-describedby="formError"
+              placeholder="e.g. Tampines CHAS GP check-up, evening walk" />
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="amountInput">Amount</label>
+              <input type="number" id="amountInput" class="input" inputmode="decimal" min="0.01" step="0.01" aria-describedby="formError" placeholder="e.g. 25" />
+            </div>
+            <div class="field">
+              <label for="unitSelect">Unit</label>
+              <select id="unitSelect" class="input">
+                <option value="S$">S$ (SGD)</option>
+                <option value="mins">Minutes</option>
+              </select>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="reasonSelect">Category</label>
+              <select id="reasonSelect" class="input">
+                <option value="CHAS Subsidized">CHAS subsidised</option>
+                <option value="Polyclinic Rate">Polyclinic rate</option>
+                <option value="Free Wellness Hub">Free wellness hub</option>
+                <option value="Avoided A&E">Avoided A&amp;E</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dateInput">Date</label>
+              <input type="date" id="dateInput" class="input" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-block">
+            <i data-lucide="plus" width="17" height="17" aria-hidden="true"></i>
+            <span>Add entry</span>
+          </button>
+          <p id="formError" class="field-error" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="breakdownTitle">
+        <h2 class="card-title" id="breakdownTitle">
+          <span class="icon-badge" aria-hidden="true"><i data-lucide="pie-chart" width="20" height="20"></i></span>
+          Breakdown by category
+        </h2>
+        <div class="chart-wrap">
+          <canvas id="reasonChart" role="img" aria-label="Doughnut chart of S$ totals by care category"></canvas>
+          <p id="chartEmpty" class="chart-empty" hidden></p>
+        </div>
+        <p id="chartNote" class="chart-note" aria-live="polite"></p>
+
+        <div class="pill-group" id="filterBar" role="group" aria-label="Filter entries by category">
+          <button type="button" class="pill" data-filter="All" aria-pressed="true">All</button>
+          <button type="button" class="pill" data-filter="CHAS Subsidized" aria-pressed="false">CHAS subsidised</button>
+          <button type="button" class="pill" data-filter="Polyclinic Rate" aria-pressed="false">Polyclinic rate</button>
+          <button type="button" class="pill" data-filter="Free Wellness Hub" aria-pressed="false">Free wellness hub</button>
+          <button type="button" class="pill" data-filter="Avoided A&E" aria-pressed="false">Avoided A&amp;E</button>
+        </div>
+
+        <ul id="entriesList" class="entries-list" role="list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <div id="undoToast" class="toast" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" id="undoBtn" class="btn btn-sm">Undo</button>
+  </div>
+
+  <footer class="site-footer">
+    <p><strong>CareConnect SG</strong> · UN SDG 3 Codefest prototype</p>
+    <p>Entries are stored only in this browser. Clearing your browser data removes them.</p>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var CC = window.CC;
+      var esc = CC.escapeHtml;
+
+      var STORAGE_KEY = 'cc_tracker_entries_v1';
+      // Stored keys stay unchanged so existing saved entries keep working.
+      var REASONS = ['CHAS Subsidized', 'Polyclinic Rate', 'Free Wellness Hub', 'Avoided A&E'];
+      var LABELS = {
+        'CHAS Subsidized': 'CHAS subsidised',
+        'Polyclinic Rate': 'Polyclinic rate',
+        'Free Wellness Hub': 'Free wellness hub',
+        'Avoided A&E': 'Avoided A&E'
+      };
+      var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+      var form = document.getElementById('entryForm');
+      var noteInput = document.getElementById('noteInput');
+      var amountInput = document.getElementById('amountInput');
+      var unitSelect = document.getElementById('unitSelect');
+      var reasonSelect = document.getElementById('reasonSelect');
+      var dateInput = document.getElementById('dateInput');
+      var formError = document.getElementById('formError');
+      var listEl = document.getElementById('entriesList');
+      var filterBar = document.getElementById('filterBar');
+      var canvas = document.getElementById('reasonChart');
+      var chartEmpty = document.getElementById('chartEmpty');
+      var chartNote = document.getElementById('chartNote');
+      var undoToast = document.getElementById('undoToast');
+      var undoText = document.getElementById('undoText');
+      var undoBtn = document.getElementById('undoBtn');
+
+      var chart = null;
+      var activeFilter = 'All';
+      var storageWarned = false;
+      var undoState = null;
+      var undoTimer = null;
+
+      /* Helpers ----------------------------------------------------------- */
+      function todayISO() {
+        var d = new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      }
+      function formatDate(iso) {
+        if (!iso) return '';
+        var p = iso.split('-').map(Number);
+        return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+      function money(n) {
+        return 'S$' + n.toLocaleString('en-SG', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+      }
+      function newId() {
+        return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+      }
+
+      /* Storage ----------------------------------------------------------- */
+      function loadEntries() {
+        try {
+          var parsed = JSON.parse(CC.storage.get(STORAGE_KEY) || '[]');
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(function (e) {
+            return e && typeof e.id === 'string' && typeof e.note === 'string' &&
+              typeof e.amount === 'number' && isFinite(e.amount) && e.amount > 0 &&
+              (e.unit === 'S$' || e.unit === 'mins') && REASONS.indexOf(e.reason) !== -1 &&
+              (e.date === undefined || DATE_RE.test(e.date));
+          });
+        } catch (_) {
+          return [];
+        }
+      }
+      function saveEntries() {
+        if (!CC.storage.set(STORAGE_KEY, JSON.stringify(entries)) && !storageWarned) {
+          storageWarned = true;
+          formError.textContent = 'Your browser is blocking storage, so entries will be lost when you leave this page.';
+        }
+      }
+
+      var entries = loadEntries();
+
+      /* Rendering --------------------------------------------------------- */
+      function sorted(list) {
+        return list.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+      }
+      function visibleEntries() {
+        return activeFilter === 'All' ? entries : entries.filter(function (e) { return e.reason === activeFilter; });
+      }
+      function sum(list, unit) {
+        return list.reduce(function (acc, e) { return e.unit === unit ? acc + e.amount : acc; }, 0);
+      }
+
+      function renderStats() {
+        document.getElementById('statMoney').textContent = money(sum(entries, 'S$'));
+        document.getElementById('statMins').textContent = sum(entries, 'mins').toLocaleString('en-SG');
+        document.getElementById('statCount').textContent = entries.length;
+      }
+
+      function renderEntries() {
+        var visible = sorted(visibleEntries());
+        if (!entries.length) {
+          listEl.innerHTML = '<li class="empty-state">No entries yet. Add your first one with the form.</li>';
+          return;
+        }
+        if (!visible.length) {
+          listEl.innerHTML = '<li class="empty-state">No entries in \u201c' + esc(LABELS[activeFilter]) + '\u201d yet.</li>';
+          return;
+        }
+        listEl.innerHTML = visible.map(function (e) {
+          var amount = e.unit === 'S$' ? money(e.amount) : e.amount.toLocaleString('en-SG') + ' mins';
+          return '' +
+            '<li class="entry-item">' +
+              '<div>' +
+                '<p class="entry-title">' + esc(e.note) + '</p>' +
+                '<div class="entry-meta"><span class="badge">' + esc(LABELS[e.reason]) + '</span>' +
+                  (e.date ? '<span>' + esc(formatDate(e.date)) + '</span>' : '') + '</div>' +
+              '</div>' +
+              '<div class="entry-side">' +
+                '<span class="entry-amount">' + esc(amount) + '</span>' +
+                '<button type="button" class="icon-btn" data-delete="' + esc(e.id) + '" aria-label="Delete entry: ' + esc(e.note) + '">' +
+                  '<i data-lucide="trash-2" width="15" height="15" aria-hidden="true"></i></button>' +
+              '</div>' +
+            '</li>';
+        }).join('');
+        CC.renderIcons();
+      }
+
+      function palette() {
+        var dark = CC.currentTheme() === 'dark';
+        return {
+          colors: dark ? ['#EF4444', '#FDE047', '#F59E0B', '#FCA5A5'] : ['#991B1B', '#FACC15', '#DC2626', '#CA8A04'],
+          text: dark ? '#FAFAF9' : '#1F2937',
+          surface: dark ? '#26221B' : '#FEFCE8',
+          tooltipBg: dark ? '#1F1C1A' : '#FFFFFF',
+          tooltipBorder: dark ? '#FDE047' : '#991B1B'
+        };
+      }
+
+      function applyChartTheme() {
+        if (!chart) return;
+        var p = palette();
+        var ds = chart.data.datasets[0];
+        ds.backgroundColor = p.colors;
+        ds.borderColor = p.surface;
+        chart.options.plugins.legend.labels.color = p.text;
+        var tt = chart.options.plugins.tooltip;
+        tt.backgroundColor = p.tooltipBg;
+        tt.borderColor = p.tooltipBorder;
+        tt.titleColor = p.text;
+        tt.bodyColor = p.text;
+        chart.update();
+      }
+
+      function showChartMessage(text) {
+        canvas.hidden = true;
+        chartEmpty.hidden = false;
+        chartEmpty.textContent = text;
+      }
+
+      function renderChart() {
+        var source = visibleEntries();
+        var values = REASONS.map(function (r) {
+          return Number(source.reduce(function (acc, e) {
+            return e.reason === r && e.unit === 'S$' ? acc + e.amount : acc;
+          }, 0).toFixed(2));
+        });
+        var total = values.reduce(function (a, b) { return a + b; }, 0);
+        var mins = sum(source, 'mins');
+        chartNote.textContent = 'The chart shows S$ amounts only.' +
+          (mins > 0 ? ' Wellness minutes in this view: ' + mins.toLocaleString('en-SG') + '.' : '');
+
+        if (typeof window.Chart === 'undefined') {
+          return showChartMessage('The chart couldn\u2019t load (you may be offline). Your entries are still saved.');
+        }
+        if (total <= 0) {
+          return showChartMessage(activeFilter === 'All'
+            ? 'Add your first S$ entry to see the breakdown.'
+            : 'No S$ entries in \u201c' + LABELS[activeFilter] + '\u201d yet.');
+        }
+
+        canvas.hidden = false;
+        chartEmpty.hidden = true;
+
+        if (chart) {
+          chart.data.datasets[0].data = values;
+          chart.update();
+          return;
+        }
+
+        var p = palette();
+        chart = new window.Chart(canvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: REASONS.map(function (r) { return LABELS[r]; }),
+            datasets: [{ data: values, backgroundColor: p.colors, borderColor: p.surface, borderWidth: 3, hoverOffset: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: p.text, padding: 14, usePointStyle: true, font: { family: "'Inter', sans-serif", size: 12, weight: '600' } }
+              },
+              tooltip: {
+                backgroundColor: p.tooltipBg,
+                borderColor: p.tooltipBorder,
+                borderWidth: 1,
+                titleColor: p.text,
+                bodyColor: p.text,
+                callbacks: { label: function (ctx) { return ' ' + money(ctx.parsed); } }
+              }
+            }
+          }
+        });
+      }
+
+      function renderAll() {
+        renderStats();
+        renderEntries();
+        renderChart();
+      }
+
+      /* Form -------------------------------------------------------------- */
+      function setInvalid(el, invalid) { el.setAttribute('aria-invalid', String(invalid)); }
+
+      unitSelect.addEventListener('change', function () {
+        var mins = unitSelect.value === 'mins';
+        amountInput.step = mins ? '1' : '0.01';
+        amountInput.min = mins ? '1' : '0.01';
+        amountInput.placeholder = mins ? 'e.g. 30' : 'e.g. 25';
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var note = noteInput.value.trim();
+        var amount = Number(amountInput.value);
+        var badNote = !note;
+        var badAmount = !amountInput.value || !isFinite(amount) || amount <= 0;
+
+        setInvalid(noteInput, badNote);
+        setInvalid(amountInput, badAmount);
+        if (badNote || badAmount) {
+          formError.textContent = badNote && badAmount
+            ? 'Add a short note and an amount greater than 0.'
+            : badNote ? 'Add a short note describing the entry.' : 'Enter an amount greater than 0.';
+          (badNote ? noteInput : amountInput).focus();
+          return;
+        }
+
+        formError.textContent = '';
+        entries.unshift({
+          id: newId(),
+          note: note,
+          amount: Math.round(amount * 100) / 100,
+          unit: unitSelect.value,
+          reason: reasonSelect.value,
+          date: DATE_RE.test(dateInput.value) ? dateInput.value : todayISO()
+        });
+        saveEntries();
+        noteInput.value = '';
+        amountInput.value = '';
+        noteInput.focus();
+        renderAll();
+      });
+
+      /* Delete with undo -------------------------------------------------- */
+      function hideUndo() {
+        undoToast.hidden = true;
+        undoState = null;
+      }
+
+      listEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-delete]');
+        if (!btn) return;
+        var index = entries.findIndex(function (x) { return x.id === btn.dataset.delete; });
+        if (index === -1) return;
+
+        undoState = { entry: entries.splice(index, 1)[0], index: index };
+        saveEntries();
+        renderAll();
+
+        undoText.textContent = 'Deleted \u201c' + undoState.entry.note + '\u201d.';
+        undoToast.hidden = false;
+        undoBtn.focus();
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(hideUndo, 7000);
+      });
+
+      undoBtn.addEventListener('click', function () {
+        if (!undoState) return;
+        entries.splice(Math.min(undoState.index, entries.length), 0, undoState.entry);
+        saveEntries();
+        hideUndo();
+        renderAll();
+        noteInput.focus();
+      });
+
+      /* Filters ----------------------------------------------------------- */
+      filterBar.addEventListener('click', function (e) {
+        var pill = e.target.closest('.pill');
+        if (!pill) return;
+        activeFilter = pill.dataset.filter;
+        filterBar.querySelectorAll('.pill').forEach(function (p) {
+          p.setAttribute('aria-pressed', String(p === pill));
+        });
+        renderAll();
+      });
+
+      document.addEventListener('cc:themechange', applyChartTheme);
+
+      dateInput.value = todayISO();
+      dateInput.max = todayISO();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

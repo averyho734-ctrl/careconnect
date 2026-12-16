@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CareConnect SG helps students, families and caregivers in Singapore find affordable CHAS clinics, polyclinics and free mental wellness support (UN SDG 3)." />
+  <meta name="theme-color" content="#B91C1C" />
+  <title>CareConnect SG — Affordable Healthcare &amp; Wellness (SDG 3)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23991B1B'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23FACC15' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = localStorage.getItem('cc_theme');
+        if (saved === 'dark' || saved === 'light') theme = saved;
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <style>
+    /* Hero ---------------------------------------------------------------- */
+    .hero {
+      --hero-scrim: linear-gradient(90deg, rgba(250, 250, 249, 0.95) 0%, rgba(250, 250, 249, 0.88) 48%, rgba(250, 250, 249, 0.35) 100%);
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 48px;
+      align-items: center;
+      margin: 24px 0 40px;
+      padding: 56px 44px 64px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+    }
+    [data-theme="dark"] .hero {
+      --hero-scrim: linear-gradient(90deg, rgba(20, 18, 16, 0.95) 0%, rgba(20, 18, 16, 0.88) 48%, rgba(20, 18, 16, 0.45) 100%);
+    }
+
+    /* Background video & mobile-safe poster fit --------------------------- */
+    .hero-video-bg {
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+    }
+    .hero-video-bg img,
+    .hero-video-bg video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+    }
+    .hero-video-bg img {
+      z-index: 0;
+    }
+    .hero-video-bg video {
+      z-index: 1;
+    }
+    [data-theme="dark"] .hero-video-bg img,
+    [data-theme="dark"] .hero-video-bg video {
+      filter: brightness(0.7);
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--hero-scrim);
+    }
+    .hero.video-unavailable .hero-video-bg video,
+    .hero.video-static .hero-video-bg video {
+      display: none;
+    }
+
+    .hero-video-toggle {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      color: var(--text);
+      font: 600 0.8rem var(--font-body);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .hero-video-toggle:hover { border-color: var(--primary); background: var(--accent-soft); }
+    .hero-video-toggle .icon-play,
+    .hero.is-video-paused .hero-video-toggle .icon-pause { display: none; }
+    .hero.is-video-paused .hero-video-toggle .icon-play { display: inline; }
+    .hero.video-static .hero-video-toggle,
+    .hero.video-unavailable .hero-video-toggle { display: none; }
+    .sdg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-weight: 600;
+      font-size: 0.84rem;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 18px;
+    }
+    .sdg-pill svg { color: var(--accent-strong); }
+    .hero h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.1rem);
+      line-height: 1.12;
+      margin-bottom: 12px;
+    }
+    .typing-line {
+      min-height: 2.3rem;
+      font-family: var(--font-display);
+      font-size: clamp(1.2rem, 2.3vw, 1.6rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--brand);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+    }
+    .typing-cursor {
+      display: inline-block;
+      width: 3px;
+      height: 1.1em;
+      margin-left: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+      animation: blinkCursor 0.85s steps(1, end) infinite;
+    }
+    .typing-line.is-paused .typing-cursor { animation: none; }
+    @keyframes blinkCursor { 50% { opacity: 0; } }
+
+    .hero-sub { color: var(--muted); font-size: 1.08rem; max-width: 540px; margin-bottom: 28px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-points {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin-top: 22px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .hero-points li { display: inline-flex; align-items: center; gap: 6px; }
+    .hero-points svg { color: var(--accent-strong); }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+    }
+    .hero-img-frame {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .hero-img-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center center; }
+    .hero-img-frame.is-missing img { display: none; }
+    .hero-img-frame.is-missing::after {
+      content: 'CareConnect SG';
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.4rem;
+      color: var(--brand);
+    }
+    [data-theme="dark"] .hero-img-frame img { filter: brightness(0.94) contrast(1.03); }
+    .hero-thumbs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .thumb-btn {
+      aspect-ratio: 16 / 10;
+      padding: 0;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .thumb-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .thumb-btn[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--accent); }
+    .thumb-btn img { width: 100%; height: 100%; object-fit: cover; object-position: center center; }
+    .hero-card figcaption { margin-top: 12px; font-size: 0.9rem; color: var(--muted); text-align: center; }
+
+    /* Sections ------------------------------------------------------------ */
+    .home-section { padding: 64px 0; scroll-margin-top: 96px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .problem-card { box-shadow: var(--shadow); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .problem-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .problem-card .icon-badge { margin-bottom: 18px; }
+    .problem-card h3 { font-size: 1.16rem; margin-bottom: 8px; }
+    .problem-card p { color: var(--muted); font-size: 0.95rem; }
+    .fact-tag {
+      margin-top: 16px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: var(--tag-bg);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--radius-sm);
+    }
+    .footnote { margin-top: 18px; text-align: center; font-size: 0.82rem; color: var(--muted); }
+
+    /* Calculator ---------------------------------------------------------- */
+    .calc-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: center;
+      padding: 36px;
+    }
+    .range-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .range-head label { font-weight: 600; font-size: 0.94rem; }
+    .range-head output {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--brand);
+      white-space: nowrap;
+    }
+    .calc-result {
+      background: var(--surface-alt);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+    .calc-result h3 { font-size: 1.2rem; margin-bottom: 14px; }
+    .calc-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .metric span { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    .metric strong {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      color: var(--brand);
+    }
+    .calc-result .btn { margin-top: 18px; }
+
+    /* Pledge -------------------------------------------------------------- */
+    .pledge-box { max-width: 760px; margin: 0 auto; padding: 36px; border-top: 4px solid var(--primary); }
+    .pledge-box h2 { font-size: clamp(1.5rem, 2.6vw, 1.9rem); }
+    .pledge-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .pledge-count svg { color: var(--accent-strong); }
+    .pledge-options { border: 0; display: grid; gap: 12px; margin: 22px 0; }
+    .pledge-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .pledge-item:hover { border-color: var(--primary); }
+    .pledge-item:has(input:checked) { border-color: var(--primary); background: var(--accent-soft); }
+    .pledge-item input { width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; }
+    .pledge-msg {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 0.94rem;
+    }
+    .pledge-msg:empty { display: none; }
+    .pledge-msg.is-error { background: var(--urgent-soft); border-color: var(--urgent-border); }
+    .pledge-msg ul { margin: 8px 0 0 18px; color: var(--muted); font-size: 0.88rem; }
+
+    /* Theme song ---------------------------------------------------------- */
+    .song-card { max-width: 860px; margin: 0 auto; text-align: center; }
+    .song-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--icon-accent);
+    }
+    .song-card h2 { font-size: 1.4rem; margin: 10px 0 4px; }
+    .song-player {
+      margin: 20px auto 0;
+      max-width: 760px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .song-player iframe { display: block; width: 100%; height: 240px; border: 0; }
+
+    @media (max-width: 860px) {
+      .hero, .grid-3, .calc-box { grid-template-columns: 1fr; }
+      .hero {
+        --hero-scrim: linear-gradient(180deg, rgba(250, 250, 249, 0.88) 0%, rgba(250, 250, 249, 0.82) 55%, rgba(250, 250, 249, 0.92) 100%);
+        gap: 28px;
+        margin: 16px 0 32px;
+        padding: 56px 20px 28px;
+      }
+      [data-theme="dark"] .hero {
+        --hero-scrim: linear-gradient(180deg, rgba(20, 18, 16, 0.88) 0%, rgba(20, 18, 16, 0.82) 55%, rgba(20, 18, 16, 0.92) 100%);
+      }
+      .hero-video-bg img,
+      .hero-video-bg video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 25%;
+      }
+      .home-section { padding: 48px 0; }
+      .calc-box, .pledge-box { padding: 24px; }
+    }
+    @media (max-width: 480px) {
+      .hero {
+        padding: 52px 16px 24px;
+      }
+      .calc-metrics { grid-template-columns: 1fr; }
+      .hero-actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <aside class="helpline-bar" aria-label="Singapore emergency helplines">
+    <strong class="helpline-label">Need urgent help?</strong>
+    <a href="tel:995">Emergency ambulance · 995</a>
+    <a href="tel:1767">SOS 24h crisis line · 1767</a>
+    <a href="tel:63892222">IMH mental health · 6389 2222</a>
+  </aside>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a href="index.html" class="brand">
+        <i data-lucide="heart-pulse" width="26" height="26" aria-hidden="true"></i>
+        <span>CareConnect SG</span>
+      </a>
+      <nav id="siteNav" class="site-nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="finder.html">Care Finder</a>
+        <a href="assistant.html">Triage Guide</a>
+        <a href="tracker.html">Care Log</a>
+        <a href="resources.html">Subsidy &amp; Guides</a>
+      </nav>
+      <div class="nav-right">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+          <span class="theme-icon theme-icon-moon" aria-hidden="true"><i data-lucide="moon" width="16" height="16"></i></span>
+          <span class="theme-icon theme-icon-sun" aria-hidden="true"><i data-lucide="sun" width="16" height="16"></i></span>
+          <span class="theme-label">Dark</span>
+        </button>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+          <span class="icon-open" aria-hidden="true"><i data-lucide="menu" width="20" height="20"></i></span>
+          <span class="icon-close" aria-hidden="true"><i data-lucide="x" width="20" height="20"></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <section class="hero" id="heroSection" aria-labelledby="heroTitle">
+      <div class="hero-video-bg" aria-hidden="true">
+        <img id="heroBgFallback" src="Assets/video/hero-loop.jpg" alt="" />
+        <video id="heroVideo" muted loop playsinline preload="none" poster="Assets/video/hero-loop.jpg" tabindex="-1">
+          <source data-src="Assets/video/hero-loop.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <button type="button" class="hero-video-toggle" id="heroVideoToggle" aria-pressed="false" aria-label="Pause background video">
+        <svg class="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+        <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg>
+        <span id="heroVideoToggleLabel">Pause</span>
+      </button>
+      <div>
+        <span class="sdg-pill">
+          <i data-lucide="shield-check" width="15" height="15" aria-hidden="true"></i>
+          UN SDG 3 · Good Health &amp; Well-Being
+        </span>
+        <h1 id="heroTitle">Affordable care in Singapore, without the confusion.</h1>
+        <p class="typing-line" id="typingLine" aria-hidden="true">
+          <span id="typedText">Find affordable healthcare.</span><span class="typing-cursor"></span>
+        </p>
+        <p class="hero-sub">We connect students, young adults, caregivers and lower-income families to CHAS clinics, polyclinics and free mental wellness support near home.</p>
+        <div class="hero-actions">
+          <a href="finder.html" class="btn">
+            <span>Find care near me</span>
+            <i data-lucide="arrow-right" width="17" height="17" aria-hidden="true"></i>
+          </a>
+          <a href="assistant.html" class="btn btn-outline">
+            <i data-lucide="message-square-heart" width="17" height="17" aria-hidden="true"></i>
+            <span>Check my symptoms</span>
+          </a>
+        </div>
+        <ul class="hero-points" role="list">
+          <li><i data-lucide="check" width="16" height="16" aria-hidden="true"></i>Free to use</li>
+          <li><i data-lucide="check" width="16" height="16" aria-hidden="true"></i>No sign-up</li>
+          <li><i data-lucide="check" width="16" height="16" aria-hidden="true"></i>Your logs stay on your device</li>
+        </ul>
+      </div>
+
+      <figure class="hero-card">
+        <div class="hero-img-frame" id="heroFrame">
+          <img
+            id="heroShowcaseImg"
+            src="Assets/Images/OIG3.L7B.jpg"
+            alt="Nurse welcoming an elderly resident holding a health card and a student near a Singapore HDB clinic"
+            width="1600" height="1000"
+            fetchpriority="high"
+          />
+        </div>
+        <div class="hero-thumbs" role="group" aria-label="Choose an illustration">
+          <button type="button" class="thumb-btn" aria-pressed="true" aria-label="Illustration 1: Neighbourhood clinic welcome"
+            data-src="Assets/Images/OIG3.L7B.jpg"
+            data-alt="Nurse welcoming an elderly resident holding a health card and a student near a Singapore HDB clinic"
+            data-caption="Neighbourhood clinic welcome beside HDB blocks">
+            <img src="Assets/Images/OIG3.L7B.jpg" alt="" loading="lazy" />
+          </button>
+          <button type="button" class="thumb-btn" aria-pressed="false" aria-label="Illustration 2: Community care counsellor"
+            data-src="Assets/Images/OIG3 (2).jpg"
+            data-alt="Healthcare counsellor in a maroon coat and hijab greeting a student and an elderly resident holding a health card near HDB blocks"
+            data-caption="Friendly community care support for seniors and students">
+            <img src="Assets/Images/OIG3 (2).jpg" alt="" loading="lazy" />
+          </button>
+          <button type="button" class="thumb-btn" aria-pressed="false" aria-label="Illustration 3: Subsidy and care guidance"
+            data-src="Assets/Images/OIG3 (1).jpg"
+            data-alt="Young woman and senior resident holding a subsidy card speaking with a nurse at a Singapore care hub"
+            data-caption="Walk-in subsidy and care guidance in the heartlands">
+            <img src="Assets/Images/OIG3 (1).jpg" alt="" loading="lazy" />
+          </button>
+          <button type="button" class="thumb-btn" aria-pressed="false" aria-label="Illustration 4: Family and caregiver check-ins"
+            data-src="Assets/Images/OIG3.jpg"
+            data-alt="Caregiver and elderly resident with a subsidy card greeted by a nurse outside a Singapore wellness hub"
+            data-caption="Accessible family and caregiver check-ins near home">
+            <img src="Assets/Images/OIG3.jpg" alt="" loading="lazy" />
+          </button>
+        </div>
+        <figcaption id="heroCaption">Neighbourhood clinic welcome beside HDB blocks</figcaption>
+      </figure>
+    </section>
+
+    <section id="problem" class="home-section reveal" aria-labelledby="problemTitle">
+      <div class="sec-head">
+        <h2 id="problemTitle">The problem</h2>
+        <p>Why everyday families, students and caregivers put off getting timely care.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card problem-card">
+          <div class="icon-badge" aria-hidden="true"><i data-lucide="clock" width="22" height="22"></i></div>
+          <h3>Care delayed by cost worries</h3>
+          <p>Lower-income households and students often postpone clinic visits because fees and subsidy tiers feel unclear.</p>
+          <p class="fact-tag">CHAS subsidies can cut a GP visit by up to about S$18.50–S$28.50, yet many eligible residents still pay full private rates.*</p>
+        </article>
+        <article class="card problem-card">
+          <div class="icon-badge" aria-hidden="true"><i data-lucide="search" width="22" height="22"></i></div>
+          <h3>Clinic and subsidy info is scattered</h3>
+          <p>Caregivers juggle several portals to match CHAS cards, polyclinic hours and youth mental health hubs.</p>
+          <p class="fact-tag">Over 1,200 CHAS GP clinics operate across Singapore, but hours and subsidy tiers live on separate sites.*</p>
+        </article>
+        <article class="card problem-card">
+          <div class="icon-badge" aria-hidden="true"><i data-lucide="help-circle" width="22" height="22"></i></div>
+          <h3>Unsure where to turn first</h3>
+          <p>With mild symptoms or stress, young adults and parents often end up in crowded A&amp;E departments instead of community care.</p>
+          <p class="fact-tag">Public hospital A&amp;E fees start around S$130–S$145 a visit, far more than subsidised polyclinic or CHAS GP care.*</p>
+        </article>
+      </div>
+      <p class="footnote">* Indicative figures. Check current rates at <a href="https://www.chas.sg" target="_blank" rel="noopener noreferrer">chas.sg</a> and <a href="https://www.moh.gov.sg" target="_blank" rel="noopener noreferrer">moh.gov.sg</a>.</p>
+    </section>
+
+    <section id="calculator" class="home-section reveal" aria-labelledby="calcTitle">
+      <div class="sec-head">
+        <h2 id="calcTitle">How much could subsidised care save you?</h2>
+        <p>Estimate the money and travel time you lose when visits aren't matched to subsidised care near home.</p>
+      </div>
+      <div class="card calc-box">
+        <form id="calcForm" onsubmit="return false;">
+          <div class="field">
+            <div class="range-head">
+              <label for="visits">Clinic or wellness visits per year</label>
+              <output id="visitVal" for="visits">4</output>
+            </div>
+            <input type="range" id="visits" min="1" max="12" value="4" />
+          </div>
+          <div class="field">
+            <label for="careType">Where you usually go today</label>
+            <select id="careType" class="input">
+              <option value="unsubsidized">Private, unsubsidised clinic (~S$35 more per visit)</option>
+              <option value="ae">Hospital A&amp;E for non-emergencies (~S$120 more per visit)</option>
+              <option value="delayed">Waiting until symptoms get worse (~S$85 more per visit)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="range-head">
+              <label for="travel">Extra travel time per trip</label>
+              <output id="travelVal" for="travel">45 min</output>
+            </div>
+            <input type="range" id="travel" min="15" max="120" step="15" value="45" />
+          </div>
+          <button type="reset" id="resetCalcBtn" class="btn btn-outline btn-sm">
+            <i data-lucide="rotate-ccw" width="15" height="15" aria-hidden="true"></i>
+            <span>Reset</span>
+          </button>
+        </form>
+
+        <div class="calc-result">
+          <h3>Your potential yearly savings</h3>
+          <div class="calc-metrics">
+            <div class="metric">
+              <span>Money</span>
+              <strong id="savingsAmount">S$140</strong>
+            </div>
+            <div class="metric">
+              <span>Travel time</span>
+              <strong id="travelHoursAmount">3.0 hrs</strong>
+            </div>
+          </div>
+          <p id="calcSummary" aria-live="polite"></p>
+          <p class="small muted" style="margin-top:10px;">Illustrative estimate comparing typical unsubsidised or A&amp;E fees with CHAS and polyclinic rates.</p>
+          <a href="finder.html" class="btn">
+            <i data-lucide="map-pin" width="16" height="16" aria-hidden="true"></i>
+            <span>Find subsidised care nearby</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="pledge" class="home-section reveal" aria-labelledby="pledgeTitle">
+      <div class="card pledge-box">
+        <h2 id="pledgeTitle">Take the community health pledge</h2>
+        <p class="muted" style="margin-top:6px;">Commit to proactive, stigma-free care for yourself, your family or a neighbour.</p>
+        <p class="pledge-count">
+          <i data-lucide="award" width="16" height="16" aria-hidden="true"></i>
+          <span id="pledgeCountDisplay">Pledges made on this device: 0</span>
+        </p>
+        <form id="pledgeForm" novalidate>
+          <fieldset class="pledge-options">
+            <legend class="sr-only">Choose your commitments</legend>
+            <label class="pledge-item">
+              <input type="checkbox" name="pledge" checked />
+              <span>I will use subsidised neighbourhood clinics (CHAS or polyclinics) for early check-ups instead of waiting until symptoms get worse.</span>
+            </label>
+            <label class="pledge-item">
+              <input type="checkbox" name="pledge" />
+              <span>I will check in on a friend, classmate or caregiver and share free mental wellness helplines.</span>
+            </label>
+            <label class="pledge-item">
+              <input type="checkbox" name="pledge" />
+              <span>I will help an elderly relative or neighbour look up subsidised care near our HDB estate.</span>
+            </label>
+          </fieldset>
+          <button type="submit" class="btn">
+            <i data-lucide="check-circle-2" width="17" height="17" aria-hidden="true"></i>
+            <span>I take the pledge</span>
+          </button>
+          <div id="pledgeMsg" class="pledge-msg" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="home-section reveal" aria-labelledby="songTitle">
+      <div class="card song-card">
+        <span class="song-badge">
+          <i data-lucide="music" width="14" height="14" aria-hidden="true"></i>
+          CareConnect SG audio
+        </span>
+        <h2 id="songTitle">Our theme song</h2>
+        <p class="muted">Press play to hear our jingle.</p>
+        <div class="song-player">
+          <iframe
+            src="https://suno.com/embed/015bfd86-b9db-41b4-9cbd-cf2d0cca7aba"
+            title="CareConnect SG theme song player on Suno"
+            allow="encrypted-media; fullscreen"
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+        <p class="small" style="margin-top:12px;">
+          <a href="https://suno.com/song/015bfd86-b9db-41b4-9cbd-cf2d0cca7aba" target="_blank" rel="noopener noreferrer">Player not loading? Listen on Suno</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>CareConnect SG</strong> · UN SDG 3 Codefest prototype · Built for Singapore students, families &amp; caregivers</p>
+    <p>Design &amp; code by Google Gemini, Claude. Music by Suno. Animation by Google Flow. · Sample data for demonstration · No personal data leaves your device.</p>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var CC = window.CC;
+
+      /* Hero background video -------------------------------------------- */
+      (function initHeroVideo() {
+        var hero = document.getElementById('heroSection');
+        var video = document.getElementById('heroVideo');
+        var bgFallback = document.getElementById('heroBgFallback');
+        var toggle = document.getElementById('heroVideoToggle');
+        var label = document.getElementById('heroVideoToggleLabel');
+        if (!hero || !video || !toggle) return;
+        var source = video.querySelector('source');
+        var userPaused = false;
+
+        if (bgFallback) {
+          bgFallback.addEventListener('error', function () {
+            bgFallback.style.display = 'none';
+          }, { once: true });
+        }
+
+        function setPausedUi(paused) {
+          hero.classList.toggle('is-video-paused', paused);
+          toggle.setAttribute('aria-pressed', String(paused));
+          toggle.setAttribute('aria-label', paused ? 'Play background video' : 'Pause background video');
+          label.textContent = paused ? 'Play' : 'Pause';
+        }
+        function play() {
+          var attempt = video.play();
+          if (attempt && attempt.catch) attempt.catch(function () { setPausedUi(true); });
+        }
+        function startMotion() {
+          hero.classList.remove('video-static');
+          if (source && !source.getAttribute('src')) {
+            source.setAttribute('src', source.dataset.src);
+            video.load();
+          }
+          if (userPaused) setPausedUi(true); else play();
+        }
+        function stopMotion() {
+          // Reduced motion: keep the still poster image, never download the video.
+          hero.classList.add('video-static');
+          video.pause();
+        }
+
+        toggle.addEventListener('click', function () {
+          userPaused = !video.paused;
+          if (userPaused) video.pause(); else play();
+          setPausedUi(userPaused);
+        });
+        video.addEventListener('play', function () { setPausedUi(false); });
+        if (source) source.addEventListener('error', function () { hero.classList.add('video-unavailable'); });
+
+        var motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        function apply() { if (motion && motion.matches) stopMotion(); else startMotion(); }
+        if (motion && motion.addEventListener) motion.addEventListener('change', apply);
+        apply();
+      })();
+
+      /* Hero gallery ------------------------------------------------------ */
+      (function initGallery() {
+        var frame = document.getElementById('heroFrame');
+        var mainImg = document.getElementById('heroShowcaseImg');
+        var caption = document.getElementById('heroCaption');
+        var thumbs = Array.prototype.slice.call(document.querySelectorAll('.thumb-btn'));
+        if (!mainImg || !thumbs.length) return;
+
+        function isBroken(img) { return img.complete && img.naturalWidth === 0; }
+
+        mainImg.addEventListener('error', function () { frame.classList.add('is-missing'); });
+        mainImg.addEventListener('load', function () { frame.classList.remove('is-missing'); });
+        if (isBroken(mainImg)) frame.classList.add('is-missing');
+
+        thumbs.forEach(function (btn) {
+          var img = btn.querySelector('img');
+          if (!img) return;
+          if (isBroken(img)) btn.hidden = true;
+          img.addEventListener('error', function () { btn.hidden = true; }, { once: true });
+
+          btn.addEventListener('click', function () {
+            mainImg.src = btn.dataset.src;
+            mainImg.alt = btn.dataset.alt || 'CareConnect SG illustration';
+            caption.textContent = btn.dataset.caption || '';
+            thumbs.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+          });
+        });
+      })();
+
+      /* Typing headline (decorative; hidden from screen readers) ---------- */
+      (function initTyping() {
+        var line = document.getElementById('typingLine');
+        var typed = document.getElementById('typedText');
+        if (!line || !typed || CC.prefersReducedMotion()) return;
+
+        var phrases = ['Find affordable healthcare.', 'Look after your mental health.', 'Care that fits your budget.'];
+        var phrase = 0, chars = phrases[0].length, deleting = true, paused = false, timer = null;
+
+        function schedule(ms) { clearTimeout(timer); timer = setTimeout(tick, ms); }
+        function tick() {
+          if (paused) return;
+          var text = phrases[phrase];
+          chars += deleting ? -1 : 1;
+          typed.textContent = text.slice(0, chars);
+          if (!deleting && chars === text.length) { deleting = true; return schedule(1800); }
+          if (deleting && chars === 0) {
+            deleting = false;
+            phrase = (phrase + 1) % phrases.length;
+            return schedule(320);
+          }
+          schedule(deleting ? 34 : 58);
+        }
+        function setPaused(value) {
+          paused = value;
+          line.classList.toggle('is-paused', value);
+          if (value) clearTimeout(timer); else schedule(260);
+        }
+
+        line.addEventListener('mouseenter', function () { setPaused(true); });
+        line.addEventListener('mouseleave', function () { setPaused(false); });
+        document.addEventListener('visibilitychange', function () { setPaused(document.hidden); });
+        schedule(2200);
+      })();
+
+      /* Savings calculator ------------------------------------------------ */
+      (function initCalculator() {
+        var form = document.getElementById('calcForm');
+        var visits = document.getElementById('visits');
+        var careType = document.getElementById('careType');
+        var travel = document.getElementById('travel');
+        var visitVal = document.getElementById('visitVal');
+        var travelVal = document.getElementById('travelVal');
+        var savingsEl = document.getElementById('savingsAmount');
+        var hoursEl = document.getElementById('travelHoursAmount');
+        var summary = document.getElementById('calcSummary');
+
+        var GAP_PER_VISIT = { unsubsidized: 35, ae: 120, delayed: 85 };
+        var LABELS = {
+          unsubsidized: 'private clinic visits',
+          ae: 'non-emergency A&E visits',
+          delayed: 'delayed-care visits'
+        };
+
+        function update() {
+          var v = Number(visits.value);
+          var t = Number(travel.value);
+          var choice = careType.value;
+          var gap = GAP_PER_VISIT[choice] || 35;
+          var savings = (v * gap).toLocaleString('en-SG');
+          var hours = ((v * t) / 60).toFixed(1);
+
+          visitVal.textContent = v;
+          travelVal.textContent = t + ' min';
+          savingsEl.textContent = 'S$' + savings;
+          hoursEl.textContent = hours + ' hrs';
+          summary.innerHTML = 'Switching <strong>' + v + '</strong> ' + CC.escapeHtml(LABELS[choice]) +
+            ' a year to subsidised care nearby could save about <strong>S$' + savings +
+            '</strong> and <strong>' + hours + ' hours</strong> of travel (about S$' + gap + ' per visit).';
+        }
+
+        [visits, travel].forEach(function (el) { el.addEventListener('input', update); });
+        careType.addEventListener('change', update);
+        form.addEventListener('reset', function () { setTimeout(update, 0); });
+        update();
+      })();
+
+      /* Pledge (device-only counter) ------------------------------------- */
+      (function initPledge() {
+        var KEY = 'cc_pledges';
+        var form = document.getElementById('pledgeForm');
+        var msg = document.getElementById('pledgeMsg');
+        var countEl = document.getElementById('pledgeCountDisplay');
+        var stored = Math.floor(Number(CC.storage.get(KEY)));
+        var count = Number.isFinite(stored) && stored > 0 ? stored : 0;
+
+        function renderCount() { countEl.textContent = 'Pledges made on this device: ' + count; }
+        renderCount();
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var checked = Array.prototype.slice.call(form.querySelectorAll('input[name="pledge"]:checked'));
+          if (!checked.length) {
+            msg.classList.add('is-error');
+            msg.innerHTML = '<strong>Choose at least one commitment to make your pledge.</strong>';
+            return;
+          }
+          count += 1;
+          CC.storage.set(KEY, String(count));
+          renderCount();
+
+          var items = checked.map(function (box) {
+            var text = box.parentElement.querySelector('span').textContent;
+            return '<li>' + CC.escapeHtml(text) + '</li>';
+          }).join('');
+          msg.classList.remove('is-error');
+          msg.innerHTML = '<strong>Thank you! Pledge #' + count + ' is saved on this device.</strong><ul>' + items + '</ul>';
+        });
+      })();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Filter sample CHAS clinics, polyclinics and wellness hubs in Singapore by cost, service type and distance." />
+  <meta name="theme-color" content="#B91C1C" />
+  <title>Care Finder — CareConnect SG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23991B1B'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23FACC15' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = localStorage.getItem('cc_theme');
+        if (saved === 'dark' || saved === 'light') theme = saved;
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <style>
+    :root {
+      --map-bg: #F3F4F6;
+      --map-land: #FFFFFF;
+      --map-stroke: #D6D3D1;
+      --map-route: #9CA3AF;
+      --map-label-bg: #FFFFFF;
+      --map-label-text: #1F2937;
+    }
+    [data-theme="dark"] {
+      --map-bg: #181512;
+      --map-land: #26221F;
+      --map-stroke: #44403C;
+      --map-route: #78716C;
+      --map-label-bg: #141210;
+      --map-label-text: #FAFAF9;
+    }
+
+    .demo-note { margin-top: 8px; font-size: 0.86rem; }
+
+    .filter-panel { margin-bottom: 28px; padding: 22px 24px; }
+    .search-wrap { position: relative; margin-bottom: 16px; }
+    .search-wrap svg {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-wrap .input { padding-left: 44px; }
+    .filter-groups { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+
+    .finder-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; }
+    .result-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      min-height: 36px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .clinic-list { display: grid; gap: 16px; }
+
+    .clinic-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .clinic-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-lg); }
+    .clinic-card.is-selected {
+      border-color: var(--primary);
+      box-shadow: inset 4px 0 0 var(--primary), var(--shadow-lg);
+    }
+    .clinic-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .clinic-top h3 { font-size: 1.08rem; }
+    .clinic-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .clinic-notes { margin-top: 10px; font-size: 0.93rem; color: var(--muted); }
+    .meta { display: grid; gap: 4px; margin-top: 12px; font-size: 0.88rem; }
+    .meta li { display: flex; align-items: flex-start; gap: 8px; }
+    .meta svg { flex-shrink: 0; margin-top: 3px; color: var(--icon-accent); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+    .map-card { position: sticky; top: 96px; padding: 22px; }
+    .map-card h2 { display: flex; align-items: center; gap: 8px; font-size: 1.12rem; margin-bottom: 4px; }
+    .map-card h2 svg { color: var(--icon-accent); }
+    .map-canvas {
+      margin-top: 14px;
+      background: var(--map-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .map-canvas svg { display: block; width: 100%; height: auto; }
+
+    .pin { cursor: pointer; outline: none; }
+    .pin-halo { fill: var(--accent); opacity: 0; transition: opacity 0.2s ease; }
+    .pin-dot {
+      fill: var(--primary);
+      stroke: #FFFFFF;
+      stroke-width: 2.5;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.15s ease, fill 0.15s ease;
+    }
+    .pin-label-bg { fill: var(--map-label-bg); stroke: var(--border-strong); stroke-width: 1; }
+    .pin-label { fill: var(--map-label-text); font-size: 9.5px; font-weight: 600; font-family: var(--font-body); }
+    .pin:hover .pin-dot { transform: scale(1.2); fill: #DC2626; }
+    .pin:focus-visible .pin-label-bg { stroke: var(--focus); stroke-width: 2.5; }
+    .pin:focus-visible .pin-dot { transform: scale(1.2); }
+    .pin.is-active .pin-halo { opacity: 0.45; }
+    .pin.is-active .pin-dot { fill: #DC2626; stroke: var(--accent); transform: scale(1.3); }
+
+    .detail {
+      margin-top: 14px;
+      padding: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+    }
+    .detail h3 { font-size: 1rem; margin-bottom: 2px; }
+    .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0; }
+    .detail dt { font-weight: 600; }
+    .detail dd { color: var(--muted); }
+
+    @media (max-width: 860px) {
+      .finder-grid { grid-template-columns: 1fr; }
+      .map-card { position: static; order: -1; }
+    }
+    @media (max-width: 480px) {
+      .filter-panel, .clinic-card, .map-card { padding: 18px; }
+      .clinic-top { flex-direction: column; gap: 6px; }
+      .actions .btn { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <aside class="helpline-bar" aria-label="Singapore emergency helplines">
+    <strong class="helpline-label">Need urgent help?</strong>
+    <a href="tel:995">Emergency ambulance · 995</a>
+    <a href="tel:1767">SOS 24h crisis line · 1767</a>
+    <a href="tel:63892222">IMH mental health · 6389 2222</a>
+  </aside>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a href="index.html" class="brand">
+        <i data-lucide="heart-pulse" width="26" height="26" aria-hidden="true"></i>
+        <span>CareConnect SG</span>
+      </a>
+      <nav id="siteNav" class="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="finder.html" aria-current="page">Care Finder</a>
+        <a href="assistant.html">Triage Guide</a>
+        <a href="tracker.html">Care Log</a>
+        <a href="resources.html">Subsidy &amp; Guides</a>
+      </nav>
+      <div class="nav-right">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+          <span class="theme-icon theme-icon-moon" aria-hidden="true"><i data-lucide="moon" width="16" height="16"></i></span>
+          <span class="theme-icon theme-icon-sun" aria-hidden="true"><i data-lucide="sun" width="16" height="16"></i></span>
+          <span class="theme-label">Dark</span>
+        </button>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+          <span class="icon-open" aria-hidden="true"><i data-lucide="menu" width="20" height="20"></i></span>
+          <span class="icon-close" aria-hidden="true"><i data-lucide="x" width="20" height="20"></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <div class="page-head">
+      <h1>Care Finder</h1>
+      <p>Filter nearby clinics, polyclinics and wellness hubs by cost, service and distance.</p>
+      <p class="demo-note muted"><strong>Demo data:</strong> these clinics and distances are samples measured from an imaginary central point. Confirm real clinics at <a class="link" href="https://www.chas.sg" target="_blank" rel="noopener noreferrer">chas.sg</a>.</p>
+    </div>
+
+    <section class="card filter-panel" aria-label="Filters">
+      <div class="search-wrap">
+        <label for="searchInput" class="sr-only">Search by town, clinic or service</label>
+        <i data-lucide="search" width="18" height="18" aria-hidden="true"></i>
+        <input type="search" id="searchInput" class="input input-pill" autocomplete="off"
+          placeholder="Search by town or clinic, e.g. Tampines, Jurong, dental" />
+      </div>
+      <div class="filter-groups">
+        <div class="pill-group" data-filter="cost" role="group" aria-labelledby="costLabel">
+          <span class="pill-label" id="costLabel">Cost</span>
+          <button type="button" class="pill" data-val="all">All</button>
+          <button type="button" class="pill" data-val="Free">Free</button>
+          <button type="button" class="pill" data-val="CHAS Blue/Orange">CHAS subsidised</button>
+          <button type="button" class="pill" data-val="Polyclinic Rate">Polyclinic rate</button>
+        </div>
+        <div class="pill-group" data-filter="service" role="group" aria-labelledby="serviceLabel">
+          <span class="pill-label" id="serviceLabel">Service</span>
+          <button type="button" class="pill" data-val="all">All</button>
+          <button type="button" class="pill" data-val="General GP">General GP</button>
+          <button type="button" class="pill" data-val="Mental Wellness">Mental wellness</button>
+          <button type="button" class="pill" data-val="Dental & Chronic">Dental &amp; chronic</button>
+        </div>
+        <div class="pill-group" data-filter="distance" role="group" aria-labelledby="distanceLabel">
+          <span class="pill-label" id="distanceLabel">Distance</span>
+          <button type="button" class="pill" data-val="all">Any</button>
+          <button type="button" class="pill" data-val="1">Within 1 km</button>
+          <button type="button" class="pill" data-val="2.5">Within 2.5 km</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="finder-grid">
+      <section aria-label="Matching care options">
+        <div class="result-bar">
+          <p id="resultCount" role="status" aria-live="polite"></p>
+          <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" hidden>
+            <i data-lucide="x" width="14" height="14" aria-hidden="true"></i>
+            <span>Clear filters</span>
+          </button>
+        </div>
+        <div class="clinic-list" id="clinicList"></div>
+      </section>
+
+      <aside class="card map-card" aria-labelledby="mapTitle">
+        <h2 id="mapTitle">
+          <i data-lucide="map-pin" width="18" height="18" aria-hidden="true"></i>
+          Neighbourhood map
+        </h2>
+        <p class="small muted">Select a pin or a clinic card to see its details.</p>
+        <div class="map-canvas">
+          <svg viewBox="0 0 440 310" role="group" aria-label="Sample map of care locations">
+            <rect width="440" height="310" fill="var(--map-bg)" />
+            <path d="M42 175 Q98 78 225 72 Q352 76 402 150 Q365 235 218 242 Q88 235 42 175 Z" fill="var(--map-land)" stroke="var(--map-stroke)" stroke-width="2.5" />
+            <path d="M78 168 L175 142 L268 132 L362 152" fill="none" stroke="var(--map-route)" stroke-width="3" stroke-dasharray="6 4" opacity="0.6" />
+            <path d="M225 88 L235 152 L212 212" fill="none" stroke="var(--map-route)" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.6" />
+            <g id="mapPins"></g>
+          </svg>
+        </div>
+        <div id="selectedDetail" class="detail" aria-live="polite">Select a clinic to see opening hours and subsidy notes.</div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>CareConnect SG</strong> · UN SDG 3 Codefest prototype</p>
+    <p>Sample directory entries for demonstration. Always confirm details with the clinic before visiting.</p>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var CC = window.CC;
+      var esc = CC.escapeHtml;
+
+      var CLINICS = [
+        { id: 1, name: 'Tampines Neighbourhood CHAS Clinic', town: 'Tampines', service: 'General GP', cost: 'CHAS Blue/Orange', distanceKm: 0.6, hours: 'Mon–Fri 8:30am–9:00pm, Sat 8:30am–1:00pm', notes: 'Accepts CHAS Blue, Orange, Pioneer and Merdeka cards. Walk-ins welcome.', x: 348, y: 150 },
+        { id: 2, name: 'Eastside Youth & Family Wellness Hub', town: 'Tampines', service: 'Mental Wellness', cost: 'Free', distanceKm: 0.9, hours: 'Mon–Sat 10:00am–7:00pm', notes: 'Free, confidential counselling and stress support for youth and caregivers.', x: 325, y: 122 },
+        { id: 3, name: 'Central Heartlands Polyclinic', town: 'Toa Payoh', service: 'Dental & Chronic', cost: 'Polyclinic Rate', distanceKm: 1.8, hours: 'Mon–Fri 8:00am–4:30pm, Sat 8:00am–12:30pm', notes: 'Subsidised chronic disease care, vaccinations and family dental care.', x: 235, y: 152 },
+        { id: 4, name: 'Jurong Community Care GP', town: 'Jurong', service: 'General GP', cost: 'CHAS Blue/Orange', distanceKm: 2.1, hours: 'Daily 9:00am–9:30pm', notes: 'Walk-ins for parents and students. CHAS subsidies available.', x: 92, y: 172 },
+        { id: 5, name: 'Woodlands MindCare Drop-In Centre', town: 'Woodlands', service: 'Mental Wellness', cost: 'Free', distanceKm: 3.4, hours: 'Tue–Sun 11:00am–8:00pm', notes: 'Free peer support circles and caregiver respite guidance.', x: 185, y: 92 },
+        { id: 6, name: 'Bedok Family Dental & Health Clinic', town: 'Bedok', service: 'Dental & Chronic', cost: 'CHAS Blue/Orange', distanceKm: 0.8, hours: 'Mon–Sat 9:00am–6:00pm', notes: 'Subsidised dental care and health screening.', x: 312, y: 184 },
+        { id: 7, name: 'Yishun North Polyclinic & Care Hub', town: 'Yishun', service: 'General GP', cost: 'Polyclinic Rate', distanceKm: 2.4, hours: 'Mon–Fri 8:00am–4:30pm, Sat 8:00am–12:30pm', notes: 'Subsidised family medicine, immunisations and nursing support.', x: 235, y: 90 },
+        { id: 8, name: 'Punggol Waterfront Wellness Centre', town: 'Punggol', service: 'Mental Wellness', cost: 'Free', distanceKm: 0.7, hours: 'Mon–Fri 10:00am–7:00pm', notes: 'Free stress check-ins for young parents and students, plus community workshops.', x: 318, y: 94 },
+        { id: 9, name: 'Bukit Merah Active Ageing & GP Clinic', town: 'Bukit Merah', service: 'Dental & Chronic', cost: 'CHAS Blue/Orange', distanceKm: 0.9, hours: 'Mon–Sat 8:30am–5:00pm', notes: 'Elder-friendly access with CHAS subsidies and routine checks.', x: 205, y: 206 },
+        { id: 10, name: 'Sengkang Family Medical & Dental', town: 'Sengkang', service: 'General GP', cost: 'CHAS Blue/Orange', distanceKm: 1.6, hours: 'Daily 8:30am–9:00pm', notes: 'Care for families and students using CHAS cards.', x: 282, y: 112 }
+      ];
+      var COST_LABELS = { 'Free': 'Free', 'CHAS Blue/Orange': 'CHAS subsidised', 'Polyclinic Rate': 'Polyclinic rate' };
+      var SERVICE_ICONS = { 'General GP': 'stethoscope', 'Mental Wellness': 'brain', 'Dental & Chronic': 'activity' };
+      var DEFAULTS = { query: '', cost: 'all', service: 'all', distance: 'all' };
+
+      var state = { query: '', cost: 'all', service: 'all', distance: 'all', selectedId: null };
+
+      var listEl = document.getElementById('clinicList');
+      var pinsEl = document.getElementById('mapPins');
+      var countEl = document.getElementById('resultCount');
+      var detailEl = document.getElementById('selectedDetail');
+      var searchInput = document.getElementById('searchInput');
+      var resetBtn = document.getElementById('resetFiltersBtn');
+      var groups = Array.prototype.slice.call(document.querySelectorAll('.pill-group[data-filter]'));
+
+      /* Deep links, e.g. finder.html?service=Mental%20Wellness ----------- */
+      var params = new URLSearchParams(window.location.search);
+      groups.forEach(function (group) {
+        var key = group.dataset.filter;
+        var value = params.get(key);
+        if (value && group.querySelector('.pill[data-val="' + CSS.escape(value) + '"]')) state[key] = value;
+      });
+      if (params.get('q')) {
+        searchInput.value = params.get('q');
+        state.query = params.get('q').trim().toLowerCase();
+      }
+
+      function km(c) { return c.distanceKm.toFixed(1) + ' km'; }
+
+      function matches(c) {
+        var q = state.query;
+        var text = (c.name + ' ' + c.town + ' ' + c.service).toLowerCase();
+        return (!q || text.indexOf(q) !== -1) &&
+          (state.cost === 'all' || c.cost === state.cost) &&
+          (state.service === 'all' || c.service === state.service) &&
+          (state.distance === 'all' || c.distanceKm <= Number(state.distance));
+      }
+
+      function isDefault() {
+        return Object.keys(DEFAULTS).every(function (k) { return state[k] === DEFAULTS[k]; });
+      }
+
+      function syncPills() {
+        groups.forEach(function (group) {
+          var key = group.dataset.filter;
+          group.querySelectorAll('.pill').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', String(btn.dataset.val === state[key]));
+          });
+        });
+      }
+
+      function cardHtml(c) {
+        return '' +
+          '<article class="clinic-card" data-id="' + c.id + '" aria-labelledby="clinic-' + c.id + '">' +
+            '<div class="clinic-top">' +
+              '<div>' +
+                '<h3 id="clinic-' + c.id + '">' + esc(c.name) + '</h3>' +
+                '<p class="clinic-sub"><i data-lucide="map-pin" width="14" height="14" aria-hidden="true"></i>' + esc(c.town) + ' · ' + km(c) + '</p>' +
+              '</div>' +
+              '<span class="badge">' + esc(COST_LABELS[c.cost] || c.cost) + '</span>' +
+            '</div>' +
+            '<p class="clinic-notes">' + esc(c.notes) + '</p>' +
+            '<ul class="meta" role="list">' +
+              '<li><i data-lucide="' + (SERVICE_ICONS[c.service] || 'stethoscope') + '" width="15" height="15" aria-hidden="true"></i><span><span class="sr-only">Service: </span>' + esc(c.service) + '</span></li>' +
+              '<li><i data-lucide="clock" width="15" height="15" aria-hidden="true"></i><span><span class="sr-only">Hours: </span>' + esc(c.hours) + '</span></li>' +
+            '</ul>' +
+            '<div class="actions">' +
+              '<button type="button" class="btn btn-outline btn-sm" data-action="select" aria-pressed="false">' +
+                '<i data-lucide="map" width="15" height="15" aria-hidden="true"></i><span>Show on map</span></button>' +
+              '<a href="assistant.html" class="btn btn-sm">Check symptom fit</a>' +
+            '</div>' +
+          '</article>';
+      }
+
+      function pinHtml(c) {
+        var w = Math.max(46, c.town.length * 6.4 + 14);
+        return '' +
+          '<g class="pin" data-id="' + c.id + '" transform="translate(' + c.x + ' ' + c.y + ')" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(c.name) + ', ' + esc(c.town) + '">' +
+            '<circle r="18" fill="transparent" />' +
+            '<circle class="pin-halo" r="16" />' +
+            '<circle class="pin-dot" r="8" />' +
+            '<rect class="pin-label-bg" x="' + (-w / 2) + '" y="13" width="' + w + '" height="16" rx="6" />' +
+            '<text class="pin-label" x="0" y="24" text-anchor="middle">' + esc(c.town) + '</text>' +
+          '</g>';
+      }
+
+      function render() {
+        var list = CLINICS.filter(matches).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
+        if (!list.some(function (c) { return c.id === state.selectedId; })) {
+          state.selectedId = list.length ? list[0].id : null;
+        }
+
+        countEl.textContent = list.length === CLINICS.length
+          ? 'Showing all ' + list.length + ' care options, nearest first'
+          : 'Showing ' + list.length + ' of ' + CLINICS.length + ' care options';
+        resetBtn.hidden = isDefault();
+        syncPills();
+
+        listEl.innerHTML = list.length
+          ? list.map(cardHtml).join('')
+          : '<div class="empty-state"><p>No clinics match these filters.</p>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-action="reset" style="margin-top:12px;">Clear filters</button></div>';
+        pinsEl.innerHTML = list.map(pinHtml).join('');
+
+        CC.renderIcons();
+        updateSelection(false);
+      }
+
+      function updateSelection(scrollToCard) {
+        var active = null;
+        listEl.querySelectorAll('.clinic-card[data-id]').forEach(function (card) {
+          var on = Number(card.dataset.id) === state.selectedId;
+          card.classList.toggle('is-selected', on);
+          card.querySelector('[data-action="select"]').setAttribute('aria-pressed', String(on));
+          if (on) active = card;
+        });
+        pinsEl.querySelectorAll('.pin').forEach(function (pin) {
+          var on = Number(pin.dataset.id) === state.selectedId;
+          pin.classList.toggle('is-active', on);
+          pin.setAttribute('aria-pressed', String(on));
+        });
+
+        var c = CLINICS.filter(function (x) { return x.id === state.selectedId; })[0];
+        detailEl.innerHTML = c
+          ? '<h3>' + esc(c.name) + '</h3>' +
+            '<p class="muted">' + esc(c.town) + ' · ' + km(c) + ' · ' + esc(c.service) + '</p>' +
+            '<dl><dt>Hours</dt><dd>' + esc(c.hours) + '</dd><dt>Cost</dt><dd>' + esc(COST_LABELS[c.cost] || c.cost) + '</dd></dl>' +
+            '<p>' + esc(c.notes) + '</p>'
+          : 'No clinic selected.';
+
+        if (scrollToCard && active) {
+          active.scrollIntoView({ block: 'nearest', behavior: CC.prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+      }
+
+      function select(id, fromMap) {
+        state.selectedId = id;
+        updateSelection(fromMap);
+      }
+
+      function resetFilters() {
+        Object.keys(DEFAULTS).forEach(function (k) { state[k] = DEFAULTS[k]; });
+        searchInput.value = '';
+        render();
+        searchInput.focus();
+      }
+
+      /* Events (delegated, so re-rendering never loses handlers) --------- */
+      listEl.addEventListener('click', function (e) {
+        if (e.target.closest('[data-action="reset"]')) return resetFilters();
+        if (e.target.closest('a')) return;
+        var card = e.target.closest('.clinic-card[data-id]');
+        if (card) select(Number(card.dataset.id), false);
+      });
+
+      pinsEl.addEventListener('click', function (e) {
+        var pin = e.target.closest('.pin');
+        if (pin) select(Number(pin.dataset.id), true);
+      });
+      pinsEl.addEventListener('keydown', function (e) {
+        var pin = e.target.closest('.pin');
+        if (pin && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          select(Number(pin.dataset.id), true);
+        }
+      });
+
+      searchInput.addEventListener('input', function () {
+        state.query = searchInput.value.trim().toLowerCase();
+        render();
+      });
+
+      groups.forEach(function (group) {
+        group.addEventListener('click', function (e) {
+          var btn = e.target.closest('.pill');
+          if (!btn) return;
+          state[group.dataset.filter] = btn.dataset.val;
+          render();
+        });
+      });
+
+      resetBtn.addEventListener('click', resetFilters);
+
+      render();
+    });
+  </script>
+</body>
+</html>

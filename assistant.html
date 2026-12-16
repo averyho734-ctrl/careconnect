@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Describe your symptoms in plain language and get rule-based guidance on affordable care options in Singapore." />
+  <meta name="theme-color" content="#B91C1C" />
+  <title>Triage Guide — CareConnect SG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23991B1B'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23FACC15' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = localStorage.getItem('cc_theme');
+        if (saved === 'dark' || saved === 'light') theme = saved;
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <style>
+    .notice { margin-bottom: 24px; }
+    .notice a { color: inherit; font-weight: 700; }
+
+    .chat-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border-bottom: 3px solid var(--accent);
+    }
+    .chat-id { display: flex; align-items: center; gap: 12px; }
+    .chat-avatar {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .chat-id h2 { color: #FFFFFF; font-size: 1.02rem; }
+    .chat-id p { font-size: 0.8rem; opacity: 0.9; }
+    .clear-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .clear-btn:hover { background: rgba(255, 255, 255, 0.26); }
+    .clear-btn:focus-visible { outline-color: #FDE047; }
+
+    .confirm-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 24px;
+      background: var(--urgent-soft);
+      border-bottom: 1px solid var(--urgent-border);
+      font-size: 0.9rem;
+    }
+    .confirm-actions { display: flex; gap: 8px; }
+
+    .chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: min(460px, 60vh);
+      overflow-y: auto;
+      padding: 24px;
+      background: var(--bg);
+      scroll-behavior: smooth;
+    }
+    .msg {
+      max-width: min(82%, 560px);
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 6px;
+      box-shadow: var(--shadow);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #FFFFFF;
+      border-bottom-right-radius: 6px;
+    }
+    .msg p + p { margin-top: 6px; }
+    .msg-title { font-weight: 700; }
+    .msg .hint { font-size: 0.82rem; color: var(--muted); }
+
+    .rec-card {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid var(--accent-border);
+    }
+    .rec-card.urgent { background: var(--urgent-soft); border: 1.5px solid var(--urgent); }
+    .rec-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .typing { display: inline-flex; gap: 4px; padding: 14px 16px; }
+    .typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: typingDot 1s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes typingDot { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 12px;
+      padding: 16px 24px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-row .input { flex: 1; }
+    .cross-link { margin-top: 20px; text-align: center; }
+
+    @media (max-width: 560px) {
+      .chat-header, .confirm-bar, .chat-log, .quick-prompts, .chat-input-row { padding-left: 16px; padding-right: 16px; }
+      .msg { max-width: 92%; }
+      .chat-input-row .btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <aside class="helpline-bar" aria-label="Singapore emergency helplines">
+    <strong class="helpline-label">Need urgent help?</strong>
+    <a href="tel:995">Emergency ambulance · 995</a>
+    <a href="tel:1767">SOS 24h crisis line · 1767</a>
+    <a href="tel:63892222">IMH mental health · 6389 2222</a>
+  </aside>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a href="index.html" class="brand">
+        <i data-lucide="heart-pulse" width="26" height="26" aria-hidden="true"></i>
+        <span>CareConnect SG</span>
+      </a>
+      <nav id="siteNav" class="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="finder.html">Care Finder</a>
+        <a href="assistant.html" aria-current="page">Triage Guide</a>
+        <a href="tracker.html">Care Log</a>
+        <a href="resources.html">Subsidy &amp; Guides</a>
+      </nav>
+      <div class="nav-right">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+          <span class="theme-icon theme-icon-moon" aria-hidden="true"><i data-lucide="moon" width="16" height="16"></i></span>
+          <span class="theme-icon theme-icon-sun" aria-hidden="true"><i data-lucide="sun" width="16" height="16"></i></span>
+          <span class="theme-label">Dark</span>
+        </button>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+          <span class="icon-open" aria-hidden="true"><i data-lucide="menu" width="20" height="20"></i></span>
+          <span class="icon-close" aria-hidden="true"><i data-lucide="x" width="20" height="20"></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container container-narrow">
+    <div class="page-head">
+      <h1>Symptom &amp; care triage guide</h1>
+      <p>Describe how you or a family member feel in plain words. We'll suggest the most suitable, and most affordable, kind of care.</p>
+    </div>
+
+    <div class="notice" role="note">
+      <i data-lucide="alert-triangle" width="20" height="20" class="notice-icon" aria-hidden="true"></i>
+      <p><strong>This is not a diagnosis.</strong> The guide matches keywords to suggest a type of care. For chest pain, difficulty breathing or thoughts of self-harm, call <a href="tel:995">995</a> or <a href="tel:1767">1767</a> now.</p>
+    </div>
+
+    <section class="chat-shell" aria-labelledby="chatTitle">
+      <div class="chat-header">
+        <div class="chat-id">
+          <span class="chat-avatar" aria-hidden="true"><i data-lucide="stethoscope" width="20" height="20"></i></span>
+          <div>
+            <h2 id="chatTitle">CareConnect triage guide</h2>
+            <p>Rule-based · Runs in your browser · Not saved</p>
+          </div>
+        </div>
+        <button type="button" id="clearChatBtn" class="clear-btn" aria-controls="confirmBar" aria-expanded="false">
+          <i data-lucide="rotate-ccw" width="14" height="14" aria-hidden="true"></i>
+          <span>Clear chat</span>
+        </button>
+      </div>
+
+      <div id="confirmBar" class="confirm-bar" hidden>
+        <span>Clear all messages in this chat?</span>
+        <div class="confirm-actions">
+          <button type="button" id="confirmClearBtn" class="btn btn-sm btn-danger">Clear</button>
+          <button type="button" id="cancelClearBtn" class="btn btn-sm btn-outline">Cancel</button>
+        </div>
+      </div>
+
+      <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Conversation"></div>
+
+      <div class="quick-prompts">
+        <span class="pill-label">Try:</span>
+        <button type="button" class="pill" data-text="I have a fever, sore throat and cough for 2 days and hold a CHAS Blue card.">Fever &amp; cough (CHAS Blue)</button>
+        <button type="button" class="pill" data-text="I am a student feeling very anxious and can't sleep because of exam stress.">Exam stress &amp; anxiety</button>
+        <button type="button" class="pill" data-text="My elderly parent needs a subsidised check-up for a toothache.">Elderly toothache</button>
+        <button type="button" class="pill" data-text="Severe chest pain and shortness of breath right now.">Chest pain (urgent)</button>
+      </div>
+
+      <form class="chat-input-row" id="chatForm" autocomplete="off">
+        <label for="userInput" class="sr-only">Describe your symptoms</label>
+        <input type="text" id="userInput" class="input input-pill" maxlength="600"
+          placeholder="e.g. sore throat and fever for 2 days" />
+        <button type="submit" class="btn" aria-label="Send">
+          <i data-lucide="send" width="16" height="16" aria-hidden="true"></i>
+          <span>Ask</span>
+        </button>
+      </form>
+    </section>
+
+    <p class="cross-link small muted">Recovering at home? Find budget-friendly meals in our <a class="link" href="resources.html#recipes">Healthy Recipe Finder</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>CareConnect SG</strong> · UN SDG 3 Codefest prototype</p>
+    <p>Rule-based guidance only — no external AI service and no data sent anywhere. Not a substitute for a doctor.</p>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var CC = window.CC;
+      var esc = CC.escapeHtml;
+
+      function finderUrl(filters) {
+        return 'finder.html?' + new URLSearchParams(filters).toString();
+      }
+
+      /* Rules are checked top to bottom; the first match wins.
+         Safety rules come first so they can never be shadowed. */
+      var RULES = [
+        {
+          urgent: true,
+          test: /\b(suicid\w*|kill(ing)? myself|end my life|end it all|want(ed)? to die|self[- ]?harm\w*|hurt(ing)? myself|no reason to live)\b/,
+          title: 'Please reach out for support right now',
+          advice: "You don't have to handle this alone. Trained counsellors are available 24 hours a day, and talking to someone can help right now.",
+          action: 'Call SOS on 1767 (24 hours) or the IMH helpline on 6389 2222. If you are in immediate danger, call 995.',
+          links: [
+            { href: 'tel:1767', label: 'Call SOS 1767', danger: true },
+            { href: 'tel:63892222', label: 'Call IMH 6389 2222' },
+            { href: 'tel:995', label: 'Call 995' }
+          ]
+        },
+        {
+          urgent: true,
+          test: /(chest pain|pain in (my )?chest|chest (is )?tight|short(ness)? of breath|can'?t breathe|cannot breathe|(difficulty|trouble|struggling to) breath\w*|breathless|bleeding (heavily|a lot|won'?t stop)|heavy bleeding|unconscious|passed out|fainted|seizure|\bstroke\b|face (is )?drooping|slurred speech|anaphyla\w*|severe allergic)/,
+          title: 'This could be a medical emergency',
+          advice: 'These symptoms need emergency care. Please do not wait for a regular clinic appointment.',
+          action: 'Call 995 for an SCDF ambulance now.',
+          links: [{ href: 'tel:995', label: 'Call 995', danger: true }]
+        },
+        {
+          test: /(anxi\w*|stress\w*|panic\w*|\bsad\b|sadness|depress\w*|lonely|overwhelm\w*|burn(ed|t)? ?out|can'?t sleep|cannot sleep|insomnia|trouble sleeping|mental health)/,
+          title: 'Suggested care: free community mental wellness support',
+          advice: 'Speaking with a youth or community counsellor early can help you manage stress, without the cost of private therapy.',
+          action: 'Matched: Eastside Youth & Family Wellness Hub (free walk-in counselling) or Woodlands MindCare Drop-In Centre.',
+          links: [{ href: finderUrl({ service: 'Mental Wellness' }), label: 'See wellness hubs' }]
+        },
+        {
+          test: /(tooth|teeth|dental|\bgums?\b|chronic|diabetes|blood pressure|hypertension|cholesterol)/,
+          title: 'Suggested care: subsidised polyclinic or CHAS dental / chronic clinic',
+          advice: 'Book a subsidised appointment with your CHAS, Merdeka or Pioneer card to lower your co-payment.',
+          action: 'Matched: Central Heartlands Polyclinic or Bedok Family Dental & Health Clinic.',
+          links: [{ href: finderUrl({ service: 'Dental & Chronic' }), label: 'See dental & chronic care' }]
+        },
+        {
+          test: /(fever|cough|\bflu\b|sore throat|runny nose|\bcold\b(?! sweat)|headache|migraine|stomach ?ache|diarrh\w*|vomit\w*|\brash\b|sprain\w*|body ache|clinic|\bchas\b)/,
+          title: 'Suggested care: a CHAS GP near you',
+          advice: 'For mild to moderate symptoms, a nearby CHAS GP avoids long A&E waits and keeps fees subsidised.',
+          action: 'Matched: Tampines Neighbourhood CHAS Clinic (0.6 km) or Sengkang Family Medical & Dental.',
+          links: [{ href: finderUrl({ service: 'General GP', cost: 'CHAS Blue/Orange' }), label: 'See CHAS GPs' }]
+        }
+      ];
+
+      var CARD_TIP = /\b(chas|blue card|orange card|green card|merdeka|pioneer)\b/;
+
+      function triage(raw) {
+        var text = raw.trim();
+        var q = text.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+
+        for (var i = 0; i < RULES.length; i++) {
+          if (RULES[i].test.test(q)) {
+            var rule = RULES[i];
+            var advice = rule.advice;
+            if (!rule.urgent && CARD_TIP.test(q)) advice += ' Remember to bring your card and NRIC to the visit.';
+            return { urgent: !!rule.urgent, title: rule.title, advice: advice, action: rule.action, links: rule.links };
+          }
+        }
+
+        var fallbackLinks = [{ href: 'finder.html', label: 'Open Care Finder' }];
+        if (/^[+-]?\d+(\.\d+)?$/.test(text)) {
+          return {
+            title: 'I need a little more context',
+            advice: 'A number on its own doesn\u2019t tell me what you need. Describe how you feel, for example fever, stress, toothache or caregiver support.',
+            action: 'Or tap one of the example prompts below.',
+            links: fallbackLinks
+          };
+        }
+        if (/^[a-z]+$/i.test(text) && (!/[aeiouy]/i.test(text) || text.length > 14)) {
+          return {
+            title: 'I didn\u2019t catch that',
+            advice: 'That looks like random letters rather than a symptom. Try describing what you feel in a few words.',
+            action: 'Or tap one of the example prompts below.',
+            links: fallbackLinks
+          };
+        }
+        return {
+          title: 'General care navigation',
+          advice: text.length > 350
+            ? 'Thanks for sharing so much detail. For the clearest suggestion, tell me the one symptom or need that matters most right now.'
+            : 'I\u2019m not sure which type of care fits best from that. Mention a symptom, stress, or the subsidy card you hold, or browse the Care Finder.',
+          action: 'A CHAS GP is a good, affordable first stop for most non-urgent concerns.',
+          links: fallbackLinks
+        };
+      }
+
+      var chatLog = document.getElementById('chatLog');
+      var chatForm = document.getElementById('chatForm');
+      var userInput = document.getElementById('userInput');
+      var clearBtn = document.getElementById('clearChatBtn');
+      var confirmBar = document.getElementById('confirmBar');
+      var confirmClearBtn = document.getElementById('confirmClearBtn');
+      var cancelClearBtn = document.getElementById('cancelClearBtn');
+
+      function scrollToEnd() { chatLog.scrollTop = chatLog.scrollHeight; }
+
+      function appendMessage(html, sender) {
+        var div = document.createElement('div');
+        div.className = 'msg ' + sender;
+        div.innerHTML = html;
+        chatLog.appendChild(div);
+        scrollToEnd();
+        return div;
+      }
+
+      function replyHtml(res) {
+        var links = (res.links || []).map(function (l) {
+          var cls = l.danger ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-outline';
+          return '<a class="' + cls + '" href="' + esc(l.href) + '">' + esc(l.label) + '</a>';
+        }).join('');
+        return '' +
+          '<p class="msg-title">' + esc(res.title) + '</p>' +
+          '<p>' + esc(res.advice) + '</p>' +
+          '<div class="rec-card' + (res.urgent ? ' urgent' : '') + '">' +
+            '<p><strong>' + esc(res.action) + '</strong></p>' +
+            (links ? '<div class="rec-actions">' + links + '</div>' : '') +
+          '</div>';
+      }
+
+      function welcome() {
+        appendMessage(
+          '<p>Hi! Tell me about any symptoms, stress or care needs, for example <em>\u201cmild fever and cough, I have a CHAS Blue card\u201d</em> or <em>\u201cfeeling overwhelmed by exam stress\u201d</em>.</p>' +
+          '<p class="hint">Messages stay on this page only and disappear when you refresh.</p>',
+          'bot'
+        );
+      }
+
+      function handleQuery(text) {
+        if (!text || !text.trim()) {
+          appendMessage('<p class="msg-title">Type a symptom or question first</p><p>Or tap one of the example prompts below.</p>', 'bot');
+          return;
+        }
+        appendMessage('<p>' + esc(text.trim()) + '</p>', 'user');
+        var res = triage(text);
+
+        // Queue replies so they always appear in the order questions were asked.
+        var gen = chatGeneration;
+        replyQueue = replyQueue.then(function () {
+          if (gen !== chatGeneration) return; // chat was cleared meanwhile
+          var typing = appendMessage('<span></span><span></span><span></span>', 'bot typing');
+          typing.setAttribute('aria-hidden', 'true');
+          return new Promise(function (resolve) {
+            setTimeout(function () {
+              typing.remove();
+              if (gen === chatGeneration) appendMessage(replyHtml(res), 'bot');
+              resolve();
+            }, res.urgent ? 150 : 550);
+          });
+        });
+      }
+      var replyQueue = Promise.resolve();
+      var chatGeneration = 0;
+
+      chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        handleQuery(userInput.value);
+        userInput.value = '';
+        userInput.focus();
+      });
+
+      document.querySelectorAll('.quick-prompts .pill').forEach(function (chip) {
+        chip.addEventListener('click', function () { handleQuery(chip.dataset.text); });
+      });
+
+      function setConfirmOpen(open) {
+        confirmBar.hidden = !open;
+        clearBtn.setAttribute('aria-expanded', String(open));
+        if (open) confirmClearBtn.focus();
+      }
+      clearBtn.addEventListener('click', function () { setConfirmOpen(confirmBar.hidden); });
+      cancelClearBtn.addEventListener('click', function () { setConfirmOpen(false); clearBtn.focus(); });
+      confirmClearBtn.addEventListener('click', function () {
+        chatGeneration += 1;
+        chatLog.innerHTML = '';
+        welcome();
+        setConfirmOpen(false);
+        userInput.focus();
+      });
+
+      welcome();
+    });
+  </script>
+</body>
+</html>
